@@ -1138,6 +1138,162 @@ elif role == "3. Cytology Review (AI Assist & Pathologist Sign-Off)":
 
             nc1, nc2, nc3 = st.columns(3)
             with nc1:
+             # =========================================================================
+# MODULE 3: CYTOLOGY REVIEW & NOTTINGHAM HISTOPATHOLOGY GRADING
+# =========================================================================
+elif role == "3. Cytology Review (AI Assist & Pathologist Sign-Off)":
+    st.header("3. Cytology Evaluation & Tele-Reporting Console")
+    st.caption("AI screening on the left; official pathologist reporting with Robinson & Nottingham grading on the right.")
+
+    st.subheader(f"Case Under Evaluation: {patient['name']} | Case ID: `{patient['case_id']}`")
+
+    col_view, col_report = st.columns([1.1, 1.2], gap="medium")
+
+    with col_view:
+        with st.container(border=True):
+            st.markdown("### 🔬 Slide Viewer & Clinical Context")
+            st.markdown(f"""
+            * **Patient:** {patient['name']} ({patient['age']}y) | **UHID:** `{patient['uhid']}`
+            * **Examining MO:** {patient['referral_doc']}
+            * **BI-RADS Score:** {patient.get('birads_score', 'N/A')}
+            * **Palpation (CBE):** {patient['cbe_mass']} (Nodes: {patient['cbe_nodes']})
+            * **Clinical Notes:** {patient.get('cbe_notes', 'None recorded')}
+            * **Rapid Stain:** {patient['prep_tech']} ({patient['staining']})
+            """)
+
+            st.divider()
+            st.markdown(f"#### Attached Visual Records ({len(patient.get('images', []))} fields)")
+            if patient.get("images"):
+                for idx, item in enumerate(patient["images"]):
+                    role_tag = item.get('role', 'Micrograph')
+                    caption_text = f"Field {idx+1} — [{role_tag}] By {item['uploader']} at {item.get('timestamp','')}"
+                    if "url" in item:
+                        st.image(item["url"], caption=caption_text, use_container_width=True)
+                    elif "file" in item:
+                        st.image(Image.open(item["file"]), caption=caption_text, use_container_width=True)
+            else:
+                st.warning("⚠️ No images uploaded yet for this patient.")
+
+        with st.container(border=True):
+            st.markdown("### 🤖 AI Diagnostic Assistant (Reference Only)")
+            ai_detected_pattern = st.selectbox(
+                "AI Morphological Pattern Detection:",
+                [
+                    "Cohesive antler-like sheets + naked bipolar nuclei (Favors Fibroadenoma)",
+                    "Loosely cohesive / discohesive atypical pleomorphic cells (High-Grade Malignancy)",
+                    "3D crowded clusters with mild atypia (Atypical / Equivocal)",
+                    "Hypocellular smear / proteinaceous fluid only (Inadequate / Dry Tap)"
+                ],
+                key="ai_pattern_selector"
+            )
+
+            if "Fibroadenoma" in ai_detected_pattern:
+                suggested_cat = "Category 2: Benign Cells"
+                suggested_rom = "<3% Risk of Malignancy"
+                draft_text = "• Specimen & Stain: Breast FNAC; Romanowsky / Diff-Quik.\n• Cellularity & Architecture: High cellularity. Cohesive, monolayered, branching sheets of benign ductal epithelial cells in characteristic 'antler-like' configurations.\n• Impression: Consistent with Benign Fibroepithelial Lesion (Favors Fibroadenoma)."
+            elif "Malignancy" in ai_detected_pattern:
+                suggested_cat = "Category 5: Malignant"
+                suggested_rom = ">97% Risk of Malignancy"
+                draft_text = "• Specimen & Stain: Breast FNAC; Romanowsky / Diff-Quik.\n• Cellularity & Architecture: Highly cellular smear dominated by dyscohesive, isolated intact atypical epithelial cells and irregular 3D clusters.\n• Impression: Cytologically malignant; features diagnostic of Carcinoma."
+            elif "Atypical" in ai_detected_pattern:
+                suggested_cat = "Category 3: Atypical"
+                suggested_rom = "15–50% Risk of Malignancy"
+                draft_text = "• Specimen & Stain: Breast FNAC; Romanowsky / Diff-Quik.\n• Architecture: Crowded 3-dimensional groups with focal loss of cohesion.\n• Impression: Atypical features present; histopathologic correlation indicated."
+            else:
+                suggested_cat = "Category 1: Insufficient / Inadequate"
+                suggested_rom = "10–25% Risk of Malignancy"
+                draft_text = "• Smear hypocellular, containing predominantly blood and proteinaceous debris."
+
+            st.markdown(f"> **AI Suggested:** `{suggested_cat}` ({suggested_rom})")
+            with st.expander("📄 View AI Pre-Drafted Morphological Notes", expanded=False):
+                st.code(draft_text, language="markdown")
+
+    with col_report:
+        with st.container(border=True):
+            st.markdown("### 📝 Official Pathologist Reporting Box")
+            st.caption("Use live Whisper voice dictation (🎙️) or import the AI draft to quickly finalize findings.")
+
+            if st.button("📥 Import AI Draft into Reporting Box", key="btn_import_ai_draft"):
+                patient["path_notes"] = draft_text
+                patient["yokohama"] = suggested_cat
+                patient["yokohama_rom"] = suggested_rom
+                st.session_state["val_path_obs"] = draft_text
+                st.toast("AI draft copied to your reporting box!", icon="📋")
+                st.rerun()
+
+            patient["pathologist"] = voice_text_input(
+                "Reporting Pathologist Name & Credentials:",
+                patient.get("pathologist", "Dr. Priya Sharma, MD Pathology"),
+                "path_name_input"
+            )
+
+            yokohama_options = [
+                ("Category 1: Insufficient / Inadequate", "10–25% Risk of Malignancy"),
+                ("Category 2: Benign Cells", "<3% Risk of Malignancy"),
+                ("Category 3: Atypical", "15–50% Risk of Malignancy"),
+                ("Category 4: Suspicious for Malignancy", "60–85% Risk of Malignancy"),
+                ("Category 5: Malignant", ">97% Risk of Malignancy")
+            ]
+
+            curr_yok = str(patient.get("yokohama") or yokohama_options[1][0])
+            yok_idx = 1
+            for i, opt in enumerate(yokohama_options):
+                if opt[0][:10].lower() in curr_yok.lower():
+                    yok_idx = i
+                    break
+
+            selected_yok = st.selectbox("Final IAC Yokohama Diagnostic Category:", options=[opt[0] for opt in yokohama_options], index=yok_idx)
+            patient["yokohama"] = selected_yok
+            patient["yokohama_rom"] = next(opt[1] for opt in yokohama_options if opt[0] == selected_yok)
+
+            st.markdown(f"<span style='color: #991b1b; font-weight: bold;'>Estimated Malignancy Risk (ROM): {patient['yokohama_rom']}</span>", unsafe_allow_html=True)
+
+            st.markdown("---")
+            st.markdown("#### 📊 Robinson Cytological Grading (Pre-op FNAC)")
+            r1_opts = [("Mostly cohesive clusters (1)", 1), ("Moderate dissociation (2)", 2), ("Mostly isolated cells (3)", 3)]
+            r2_opts = [("1–2× lymphocyte (1)", 1), ("2–4× lymphocyte (2)", 2), (">4× lymphocyte (3)", 3)]
+            r3_opts = [("Uniform / monomorphic (1)", 1), ("Moderate pleomorphism (2)", 2), ("Marked pleomorphism (3)", 3)]
+            r4_opts = [("Inconspicuous (1)", 1), ("Noticeable (2)", 2), ("Prominent (3)", 3)]
+            r5_opts = [("Smooth (1)", 1), ("Slightly irregular (2)", 2), ("Markedly irregular (3)", 3)]
+            r6_opts = [("Fine (1)", 1), ("Granular (2)", 2), ("Coarse / clumped (3)", 3)]
+
+            def get_idx(opts, val):
+                for i, opt in enumerate(opts):
+                    if val and opt[0][:5] in val:
+                        return i
+                return 0
+
+            cr1, cr2 = st.columns(2)
+            with cr1:
+                r1 = st.selectbox("1. Cell dissociation", r1_opts, index=get_idx(r1_opts, patient.get("robinson_dissociation")), format_func=lambda x: x[0], key="rob_diss")
+                r2 = st.selectbox("2. Cell size", r2_opts, index=get_idx(r2_opts, patient.get("robinson_size")), format_func=lambda x: x[0], key="rob_size")
+                r3 = st.selectbox("3. Cell uniformity", r3_opts, index=get_idx(r3_opts, patient.get("robinson_uniformity")), format_func=lambda x: x[0], key="rob_unif")
+            with cr2:
+                r4 = st.selectbox("4. Nucleoli", r4_opts, index=get_idx(r4_opts, patient.get("robinson_nucleoli")), format_func=lambda x: x[0], key="rob_nucl")
+                r5 = st.selectbox("5. Nuclear margin", r5_opts, index=get_idx(r5_opts, patient.get("robinson_margin")), format_func=lambda x: x[0], key="rob_marg")
+                r6 = st.selectbox("6. Chromatin", r6_opts, index=get_idx(r6_opts, patient.get("robinson_chromatin")), format_func=lambda x: x[0], key="rob_chrom")
+
+            rob_total = r1[1] + r2[1] + r3[1] + r4[1] + r5[1] + r6[1]
+            rob_grade = "Grade I (Low Grade)" if rob_total <= 11 else ("Grade II (Intermediate)" if rob_total <= 14 else "Grade III (High Grade)")
+            st.markdown(f"**Robinson Score:** `{rob_total}/18` | **Grade:** {rob_grade}")
+
+            patient["robinson_dissociation"] = r1[0]
+            patient["robinson_size"] = r2[0]
+            patient["robinson_uniformity"] = r3[0]
+            patient["robinson_nucleoli"] = r4[0]
+            patient["robinson_margin"] = r5[0]
+            patient["robinson_chromatin"] = r6[0]
+            patient["robinson_score"] = rob_total
+            patient["robinson_grade"] = rob_grade
+
+            st.markdown("---")
+            st.markdown("#### 🔬 Nottingham Histological Grading (Confirmatory Biopsy)")
+            n1_opts = [("Complete tubular formation (>75%) (1)", 1), ("Moderate tubular formation (10-75%) (2)", 2), ("Little or none (<10%) (3)", 3)]
+            n2_opts = [("Small, uniform cells (1)", 1), ("Moderate nuclear size and variation (2)", 2), ("Marked pleomorphism (3)", 3)]
+            n3_opts = [("Up to 7 mitoses/10 HPF (1)", 1), ("8–12 mitoses/10 HPF (2)", 2), (">12 mitoses/10 HPF (3)", 3)]
+
+            nc1, nc2, nc3 = st.columns(3)
+            with nc1:
                 n_tub = st.selectbox("1. Tubules", n1_opts, index=get_idx(n1_opts, patient.get("nottingham_tubules")), format_func=lambda x: x[0], key="n_tub")
             with nc2:
                 n_pleo = st.selectbox("2. Pleomorphism", n2_opts, index=get_idx(n2_opts, patient.get("nottingham_pleomorphism")), format_func=lambda x: x[0], key="n_pleo")
