@@ -13,7 +13,7 @@ import cv2
 import pandas as pd
 
 st.set_page_config(
-    page_title="Breast Triage CDSS",
+    page_title="NARI SURAKSHA",
     page_icon="🩺",
     layout="wide"
 )
@@ -59,8 +59,7 @@ if "SUPABASE_URL" in st.secrets and "SUPABASE_KEY" in st.secrets:
         HAS_SUPABASE = True
     except Exception as e:
         st.warning(f"Database connection warning: {e}")
-
-def fetch_patient_registry():
+        def fetch_patient_registry():
     if HAS_SUPABASE:
         try:
             res = supabase.table("patients").select("*").order("created_at", desc=False).execute()
@@ -167,7 +166,6 @@ def save_patient_record(patient_dict):
     st.session_state.patients[patient_dict["case_id"]] = patient_dict
 
 st.session_state.patients = fetch_patient_registry()
-
 # =========================================================================
 # HELPER FUNCTIONS (VOICE, CV2 ADEQUACY, WHATSAPP, STORAGE, BASE64)
 # =========================================================================
@@ -319,7 +317,7 @@ def generate_whatsapp_link(phone, patient_name, case_id, risk_banner, action_dir
     if len(clean_digits) == 10:
         clean_digits = "91" + clean_digits
     msg = (
-        f"🚨 *BREAST TRIAGE ALERT: HIGH-PRIORITY REFERRAL*\n\n"
+        f"🚨 *NARI SURAKSHA ALERT: HIGH-PRIORITY REFERRAL*\n\n"
         f"• *Patient:* {patient_name}\n"
         f"• *Case ID:* {case_id}\n"
         f"• *Triage Status:* {risk_banner}\n"
@@ -334,7 +332,7 @@ def generate_pathologist_alert_link(phone, patient):
     if len(clean_digits) == 10:
         clean_digits = "91" + clean_digits
     msg = (
-        f"🔬 *NEW CYTOLOGY TELE-REVIEW REQUEST*\n\n"
+        f"🔬 *NARI SURAKSHA — NEW CYTOLOGY TELE-REVIEW REQUEST*\n\n"
         f"• *Patient:* {patient['name']} ({patient['age']}y)\n"
         f"• *Case ID:* `{patient['case_id']}` | *UHID:* `{patient['uhid']}`\n"
         f"• *Examining MO:* {patient['referral_doc']}\n"
@@ -349,13 +347,13 @@ def generate_mo_signoff_alert_link(phone, patient):
     if len(clean_digits) == 10:
         clean_digits = "91" + clean_digits
     msg = (
-        f"✅ *CYTOLOGY REPORT SIGNED OFF & FINALIZED*\n\n"
+        f"✅ *NARI SURAKSHA — CYTOLOGY REPORT SIGNED OFF & FINALIZED*\n\n"
         f"• *Patient:* {patient['name']} (Case ID: `{patient['case_id']}`)\n"
         f"• *Evaluating Pathologist:* {patient.get('pathologist', '')}\n"
         f"• *IAC Yokohama:* {patient.get('yokohama', '')}\n"
         f"• *Robinson Grade:* {patient.get('robinson_grade', 'N/A')}\n"
         f"• *Nottingham Grade:* {patient.get('nottingham_grade', 'N/A')}\n\n"
-        f"Proceed to Module 4 to view CDSS Concordance Triage and print advisory report."
+        f"Proceed to CDSS Triage & Advisory Report."
     )
     return f"https://wa.me/{clean_digits}?text={urllib.parse.quote(msg)}"
 
@@ -371,7 +369,7 @@ def generate_pdf_whatsapp_link(recipient_type, target_phone, patient, report_url
     if recipient_type == "Patient / Family":
         msg = (
             f"नमस्ते {p_name} जी,\n\n"
-            f"आपकी प्राथमिक स्तन जांच (Breast Triage Advisory) रिपोर्ट तैयार है。\n"
+            f"आपकी प्राथमिक स्तन जांच (NARI SURAKSHA Advisory) रिपोर्ट तैयार है。\n"
             f"• *केस आईडी:* `{case_id}`\n"
             f"• *जांच केंद्र:* {patient.get('referral_doc', 'Primary Health Centre')}\n\n"
             f"📄 *अपनी आधिकारिक रिपोर्ट देखने के लिए यहाँ क्लिक करें:* {report_url}\n\n"
@@ -379,7 +377,7 @@ def generate_pdf_whatsapp_link(recipient_type, target_phone, patient, report_url
         )
     elif recipient_type == "Consulting Pathologist":
         msg = (
-            f"🔬 *FINALIZED CYTOLOGY & TRIAGE ADVISORY ARCHIVE*\n\n"
+            f"🔬 *NARI SURAKSHA — FINALIZED CYTOLOGY & TRIAGE ADVISORY ARCHIVE*\n\n"
             f"• *Patient:* {p_name} ({patient.get('age', '')}y, F)\n"
             f"• *Case ID:* `{case_id}` | *UHID:* `{patient.get('uhid', '')}`\n"
             f"• *Yokohama Category:* {yokohama}\n"
@@ -389,7 +387,7 @@ def generate_pdf_whatsapp_link(recipient_type, target_phone, patient, report_url
         )
     elif recipient_type == "Examining Medical Officer (MO)":
         msg = (
-            f"🩺 *BEDSIDE TRIAGE ADVISORY & CONCORDANCE SUMMARY*\n\n"
+            f"🩺 *NARI SURAKSHA — BEDSIDE TRIAGE ADVISORY & CONCORDANCE SUMMARY*\n\n"
             f"• *Patient:* {p_name} | *Case ID:* `{case_id}`\n"
             f"• *Examining MO:* {patient.get('referral_doc', '')}\n"
             f"• *IAC Yokohama Result:* {yokohama}\n"
@@ -399,7 +397,7 @@ def generate_pdf_whatsapp_link(recipient_type, target_phone, patient, report_url
         )
     else:
         msg = (
-            f"📋 *BREAST HEALTH TRIAGE RECORD*\n\n"
+            f"📋 *NARI SURAKSHA — BREAST HEALTH TRIAGE RECORD*\n\n"
             f"• *Patient:* {p_name} (Case ID: `{case_id}`)\n"
             f"• *Status:* {yokohama}\n"
             f"• *Assigned ASHA:* {patient.get('asha_worker', 'N/A')}\n\n"
@@ -432,8 +430,7 @@ def delete_slide_image(image_item):
             supabase.storage.from_("slide-micrographs").remove([filename])
         except Exception as e:
             st.error(f"Cloud storage deletion error: {e}")
-
-# =========================================================================
+            # =========================================================================
 # STANDALONE PATIENT REPORT PORTAL (INTERCEPT VIA ?view=report)
 # =========================================================================
 params = st.query_params
@@ -510,7 +507,7 @@ if params.get("view") == "report":
     <div class="slip-card">
         {ai_badge}
         <div class="header">
-            <h2>PERIPHERAL BREAST TRIAGE UNIT</h2>
+            <h2>NARI SURAKSHA</h2>
             <div style="font-size: 12px; font-weight: 600; color: #475569; margin-top: 4px;">CLINICAL DECISION SUPPORT & TRIAGE ADVISORY REPORT</div>
         </div>
         <div class="demo-grid">
@@ -576,7 +573,7 @@ if params.get("view") == "report":
 if "active_case_id" not in st.session_state or st.session_state.active_case_id not in st.session_state.patients:
     st.session_state.active_case_id = list(st.session_state.patients.keys())[0]
 
-st.sidebar.markdown("### 🩺 Breast Triage CDSS")
+st.sidebar.markdown("### 🩺 NARI SURAKSHA")
 st.sidebar.caption("Point-of-Care Triple Assessment + Whisper AI")
 
 if HAS_SUPABASE:
@@ -609,15 +606,13 @@ role = st.sidebar.radio(
     "Workflow Cadre View:",
     [
         "1. Medical Officer (Exam, POCUS & Direct Upload)",
-        "2. Lab Technician (Staining, Patient Link & Upload)",
         "3. Cytology Review (AI Assist & Pathologist Sign-Off)",
         "4. CDSS Triage & Advisory Report",
         "5. ASHA Closed-Loop Tracker",
         "6. Audit Trail & Provenance (Who Did What)",
         "7. Advanced Batch Excel Validator & Analytics"
     ]
-)
-
+    )
 # =========================================================================
 # MODULE 1: MEDICAL OFFICER
 # =========================================================================
@@ -774,8 +769,7 @@ if role == "1. Medical Officer (Exam, POCUS & Direct Upload)":
                     st.session_state.active_case_id = new_case_id
                     st.success(f"Case {new_case_id} registered successfully.")
                     st.rerun()
-
-    with tab_edit:
+                    with tab_edit:
         with st.container(border=True):
             st.subheader(f"Demographic & Clinical Profile: {patient['name']} ({patient['case_id']})")
             
@@ -866,35 +860,99 @@ if role == "1. Medical Officer (Exam, POCUS & Direct Upload)":
                 st.success("Clinical exam data saved permanently.")
 
         with st.container(border=True):
-            st.markdown("#### Direct Clinical Notes Upload")
-            mo_new_files = st.file_uploader(
-                "Add Clinical Photos / Gross Examination / Scans as MO:",
-                type=["jpg", "png", "jpeg"],
-                accept_multiple_files=True,
-                key="mo_img_uploader"
-            )
-            if mo_new_files:
-                if st.button("Upload Clinical Photos to Cloud", key="btn_upload_mo_photos"):
-                    blurry_files, valid_files = [], []
-                    for uploaded in mo_new_files:
-                        is_sharp, sharpness = evaluate_image_quality(uploaded)
-                        if not is_sharp:
-                            blurry_files.append((uploaded.name, sharpness))
-                        else:
-                            valid_files.append(uploaded)
+            st.markdown("#### Photo Upload Section")
+            up_col1, up_col2 = st.columns(2)
 
-                    if blurry_files:
-                        for fname, score in blurry_files:
-                            st.error(f"🚫 **Upload Blocked for `{fname}`** (Sharpness Score: `{score}` < `70.0`).")
-                    else:
-                        for uploaded in valid_files:
-                            img_entry = save_slide_image(uploaded, patient["case_id"], "Clinical Image", patient["referral_doc"])
-                            patient["images"].append(img_entry)
-                        patient["audit_log"].append(f"[{datetime.date.today()}] {len(valid_files)} clinical photo(s) uploaded by MO")
-                        save_patient_record(patient)
-                        st.toast("✅ Clinical images uploaded successfully!", icon="🩺")
-                        st.success(f"Attached {len(valid_files)} clinical photo(s).")
-                        st.rerun()
+            with up_col1:
+                st.markdown("##### 1. Clinical")
+                mo_clinical_files = st.file_uploader(
+                    "Upload Clinical Photos (Gross Examination / Scans):",
+                    type=["jpg", "png", "jpeg"],
+                    accept_multiple_files=True,
+                    key="mo_clinical_uploader"
+                )
+                if mo_clinical_files:
+                    if st.button("Upload Clinical Photos to Cloud", key="btn_upload_mo_clinical"):
+                        blurry_files, valid_files = [], []
+                        for uploaded in mo_clinical_files:
+                            is_sharp, sharpness = evaluate_image_quality(uploaded)
+                            if not is_sharp:
+                                blurry_files.append((uploaded.name, sharpness))
+                            else:
+                                valid_files.append(uploaded)
+
+                        if blurry_files:
+                            for fname, score in blurry_files:
+                                st.error(f"🚫 **Upload Blocked for `{fname}`** (Sharpness Score: `{score}` < `70.0`).")
+                        else:
+                            for uploaded in valid_files:
+                                img_entry = save_slide_image(uploaded, patient["case_id"], "Clinical Image", patient["referral_doc"])
+                                patient["images"].append(img_entry)
+                            patient["audit_log"].append(f"[{datetime.date.today()}] {len(valid_files)} clinical photo(s) uploaded by MO")
+                            save_patient_record(patient)
+                            st.toast("✅ Clinical images uploaded successfully!", icon="🩺")
+                            st.success(f"Attached {len(valid_files)} clinical photo(s).")
+                            st.rerun()
+
+            with up_col2:
+                st.markdown("##### 2. Pathology (Slides)")
+                mo_pathology_files = st.file_uploader(
+                    "Upload Pathology Slides (Cytology / Histopathology Micrographs):",
+                    type=["jpg", "png", "jpeg"],
+                    accept_multiple_files=True,
+                    key="mo_pathology_uploader"
+                )
+                if mo_pathology_files:
+                    if st.button("🔬 Analyze Adequacy & Upload Pathology Slides", key="btn_upload_mo_pathology"):
+                        blurry_files, processed_images = [], []
+                        total_detected_clusters = 0
+                        any_mega_sheet_found = False
+
+                        with st.spinner("Analyzing optical focus & cellular cluster density..."):
+                            for uploaded in mo_pathology_files:
+                                is_sharp, sharpness = evaluate_image_quality(uploaded)
+                                if not is_sharp:
+                                    blurry_files.append((uploaded.name, sharpness))
+                                    continue
+
+                                clusters, annotated_bytes, is_adeq, adeq_status, is_mega = analyze_smear_adequacy(uploaded)
+                                total_detected_clusters += clusters
+                                if is_mega:
+                                    any_mega_sheet_found = True
+
+                                processed_images.append({
+                                    "file": uploaded,
+                                    "clusters": clusters,
+                                    "annotated": annotated_bytes,
+                                    "status": adeq_status,
+                                    "is_mega": is_mega
+                                })
+
+                        if blurry_files:
+                            for fname, score in blurry_files:
+                                st.error(f"🚫 **Upload Rejected for `{fname}`** (Sharpness: `{score}` < 70.0). Refocus microscope.")
+                        elif processed_images:
+                            st.markdown("###### Real-Time Cluster Detection Viewfinder:")
+                            preview_cols = st.columns(min(len(processed_images), 3))
+                            for idx, p_img in enumerate(processed_images):
+                                with preview_cols[idx % 3]:
+                                    badge = " [Mega-Sheet Detected]" if p_img["is_mega"] else ""
+                                    st.image(p_img["annotated"], caption=f"{p_img['file'].name}: {p_img['clusters']} cluster(s){badge}", use_container_width=True)
+
+                            smear_pass = any_mega_sheet_found or total_detected_clusters >= 4
+                            if smear_pass:
+                                st.success(f"✅ **SMEAR ADEQUATE:** Detected diagnostic epithelial cellularity ({total_detected_clusters} cluster(s) / sheets across fields).")
+                            else:
+                                st.warning(f"⚠️ **LOW CELLULARITY ({total_detected_clusters} clusters):** If other fields have cells, upload 2–3 more fields before patient leaves.")
+
+                            for p_img in processed_images:
+                                img_entry = save_slide_image(p_img["file"], patient["case_id"], "Pathology Slide", patient["referral_doc"])
+                                patient["images"].append(img_entry)
+
+                            patient["macro_adequate"] = "Yes" if smear_pass else "Suboptimal (Low Cellularity on Tele-Screen)"
+                            patient["audit_log"].append(f"[{datetime.date.today()}] {len(processed_images)} Pathology Slide(s) uploaded by MO")
+                            save_patient_record(patient)
+                            st.toast("Pathology slides uploaded and indexed.", icon="🔬")
 
             if patient.get("images"):
                 st.divider()
@@ -923,145 +981,7 @@ if role == "1. Medical Officer (Exam, POCUS & Direct Upload)":
             patient["pathologist_phone"] = path_ph
             path_alert_url = generate_pathologist_alert_link(path_ph, patient)
             st.link_button("📲 Notify Pathologist via WhatsApp", path_alert_url)
-
-# =========================================================================
-# MODULE 2: LAB TECHNICIAN
-# =========================================================================
-elif role == "2. Lab Technician (Staining, Patient Link & Upload)":
-    st.header("2. Laboratory Technician: Slide Staining & Tele-Imaging")
-    st.caption("Select a registered patient, record staining adequacy, append microscope photos, and use voice input.")
-
-    with st.container(border=True):
-        st.subheader("Step 1: Link to Registered Patient")
-        target_case_id = st.selectbox(
-            "Select Patient to Attach Cytology Images:",
-            options=case_options,
-            index=case_options.index(st.session_state.active_case_id),
-            format_func=lambda cid: f"{cid} — {st.session_state.patients[cid]['name']} (UHID: {st.session_state.patients[cid]['uhid']})"
-        )
-        st.session_state.active_case_id = target_case_id
-        patient = st.session_state.patients[target_case_id]
-
-        st.info(f"Target: **{patient['name']}** | Age: **{patient['age']}** | Examining MO: **{patient['referral_doc']}**")
-
-    with st.container(border=True):
-        col1, col2 = st.columns(2)
-        with col1:
-            st.markdown("#### Slide Processing & Macroscopic Adequacy")
-            patient["prep_tech"] = voice_text_input("Slide Prepared by (Technician Name):", patient.get("prep_tech", "Lab Tech"), "tech_prepname")
-            patient["staining"] = st.selectbox(
-                "Rapid Staining Method:",
-                [
-                    "Diff-Quik (90-second rapid Romanowsky)",
-                    "Rapid Giemsa (3-minute protocol)",
-                    "Toluidine Blue / Methylene Blue (Wet mount)"
-                ],
-                index=0
-            )
-            patient["macro_adequate"] = st.selectbox(
-                "Macroscopic Adequacy (Visual Check):",
-                [
-                    "Yes (Chalky/white granular fragments visible against light)",
-                    "Suboptimal (Watery, heavily blood-stained smear — alert MO for re-pass)",
-                    "Acellular (Clear serous fluid only)"
-                ],
-                index=0 if "Yes" in patient.get("macro_adequate", "") else 1
-            )
-            patient["tech_notes"] = voice_text_area("Lab Bench / Smear Notes (Dictate):", patient.get("tech_notes", ""), "tech_bench_notes", height=80)
-            
-            if st.button("Save Staining Details", key="btn_save_stain_tech"):
-                save_patient_record(patient)
-                st.success("Staining details updated.")
-
-        with col2:
-            st.markdown("#### Micrograph Upload & AI Adequacy Gate")
-            tech_img_role = st.selectbox("Image Classification Role:", ["Cytology Micrograph", "Histopathology Slide"], key="tech_img_role_sel")
-            tech_new_files = st.file_uploader(
-                "Attach Slide Photos as Technician:",
-                type=["jpg", "png", "jpeg"],
-                accept_multiple_files=True,
-                key="tech_img_uploader"
-            )
-            if tech_new_files:
-                if st.button("🔬 Analyze Adequacy & Upload to Cloud", key="btn_analyze_upload_tech"):
-                    blurry_files, processed_images = [], []
-                    total_detected_clusters = 0
-                    any_mega_sheet_found = False
-
-                    with st.spinner("Analyzing optical focus & cellular cluster density..."):
-                        for uploaded in tech_new_files:
-                            is_sharp, sharpness = evaluate_image_quality(uploaded)
-                            if not is_sharp:
-                                blurry_files.append((uploaded.name, sharpness))
-                                continue
-
-                            clusters, annotated_bytes, is_adeq, adeq_status, is_mega = analyze_smear_adequacy(uploaded)
-                            total_detected_clusters += clusters
-                            if is_mega:
-                                any_mega_sheet_found = True
-
-                            processed_images.append({
-                                "file": uploaded,
-                                "clusters": clusters,
-                                "annotated": annotated_bytes,
-                                "status": adeq_status,
-                                "is_mega": is_mega
-                            })
-
-                    if blurry_files:
-                        for fname, score in blurry_files:
-                            st.error(f"🚫 **Upload Rejected for `{fname}`** (Sharpness: `{score}` < 70.0). Refocus microscope.")
-                    elif processed_images:
-                        st.markdown("##### Real-Time Cluster Detection Viewfinder:")
-                        preview_cols = st.columns(min(len(processed_images), 3))
-                        for idx, p_img in enumerate(processed_images):
-                            with preview_cols[idx % 3]:
-                                badge = " [Mega-Sheet Detected]" if p_img["is_mega"] else ""
-                                st.image(p_img["annotated"], caption=f"{p_img['file'].name}: {p_img['clusters']} cluster(s){badge}", use_container_width=True)
-
-                        smear_pass = any_mega_sheet_found or total_detected_clusters >= 4
-                        if smear_pass:
-                            st.success(f"✅ **SMEAR ADEQUATE:** Detected diagnostic epithelial cellularity ({total_detected_clusters} cluster(s) / sheets across fields).")
-                        else:
-                            st.warning(f"⚠️ **LOW CELLULARITY ({total_detected_clusters} clusters):** If other fields have cells, upload 2–3 more fields before patient leaves.")
-
-                        for p_img in processed_images:
-                            img_entry = save_slide_image(p_img["file"], patient["case_id"], tech_img_role, patient["prep_tech"])
-                            patient["images"].append(img_entry)
-
-                        patient["macro_adequate"] = "Yes" if smear_pass else "Suboptimal (Low Cellularity on Tele-Screen)"
-                        patient["audit_log"].append(f"[{datetime.date.today()}] {len(processed_images)} {tech_img_role}(s) uploaded.")
-                        save_patient_record(patient)
-                        st.toast("Micrographs uploaded and indexed.", icon="🔬")
-
-    if patient.get("images"):
-        with st.container(border=True):
-            st.markdown(f"#### Attached Visual Records ({len(patient['images'])} total)")
-            img_cols = st.columns(min(len(patient["images"]), 4))
-            for idx, item in enumerate(patient["images"]):
-                with img_cols[idx % 4]:
-                    role_str = item.get('role', 'Micrograph')
-                    if "url" in item:
-                        st.image(item["url"], caption=f"Field {idx+1} [{role_str}]", use_container_width=True)
-                    elif "file" in item:
-                        st.image(Image.open(item["file"]), caption=f"Field {idx+1} [{role_str}]", use_container_width=True)
-
-                    if st.button(f"🗑️ Delete #{idx+1}", key=f"tech_del_img_{patient['case_id']}_{idx}"):
-                        delete_slide_image(item)
-                        patient["images"].pop(idx)
-                        patient["audit_log"].append(f"[{datetime.date.today()}] Record #{idx+1} deleted by Tech")
-                        save_patient_record(patient)
-                        st.success(f"Record #{idx+1} deleted.")
-                        st.rerun()
-
-    with st.container(border=True):
-        st.markdown("#### 📢 Dispatch Case to Consulting Pathologist")
-        t_path_phone = voice_text_input("Pathologist WhatsApp Number:", patient.get("pathologist_phone", "9876543210"), "tech_path_phone")
-        patient["pathologist_phone"] = t_path_phone
-        tech_alert_url = generate_pathologist_alert_link(t_path_phone, patient)
-        st.link_button("📲 Send Case to Pathologist (WhatsApp)", tech_alert_url)
-
-# =========================================================================
+            # =========================================================================
 # MODULE 3: CYTOLOGY REVIEW & NOTTINGHAM HISTOPATHOLOGY GRADING
 # =========================================================================
 elif role == "3. Cytology Review (AI Assist & Pathologist Sign-Off)":
@@ -1256,8 +1176,7 @@ elif role == "3. Cytology Review (AI Assist & Pathologist Sign-Off)":
                 mo_phone = voice_text_input("MO WhatsApp Number:", patient.get("mo_contact", "9876543210"), "path_mo_phone")
                 patient["mo_contact"] = mo_phone
                 st.link_button("📲 Notify MO via WhatsApp", generate_mo_signoff_alert_link(mo_phone, patient))
-
-# =========================================================================
+                # =========================================================================
 # MODULE 4: CDSS TRIAGE & FORMAL REPORT
 # =========================================================================
 elif role == "4. CDSS Triage & Advisory Report":
@@ -1377,7 +1296,7 @@ elif role == "4. CDSS Triage & Advisory Report":
         <div class="slip-card">
             {ai_watermark}
             <div class="header">
-                <h2>PERIPHERAL BREAST TRIAGE UNIT</h2>
+                <h2>NARI SURAKSHA</h2>
                 <div class="sub">CLINICAL DECISION SUPPORT & TRIAGE ADVISORY REPORT</div>
             </div>
             <div class="demo-grid">
@@ -1519,3 +1438,4 @@ elif role == "7. Advanced Batch Excel Validator & Analytics":
                     st.dataframe(batch_df[["Case ID", "Patient Name", "Radio / BI-RADS", "Cyto / FNAC", "Histo"]], use_container_width=True)
             except Exception as e:
                 st.error(f"Error processing uploaded file: {e}")
+```[cite: 5]
