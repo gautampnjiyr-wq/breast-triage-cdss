@@ -54,12 +54,13 @@ if "SUPABASE_URL" in st.secrets and "SUPABASE_KEY" in st.secrets:
         from supabase import create_client, Client
         @st.cache_resource
         def get_supabase_client() -> Client:
-            return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
+            return create_client(st.secrets["SUPABASE_URL"].strip(), st.secrets["SUPABASE_KEY"].strip())
         supabase = get_supabase_client()
         HAS_SUPABASE = True
     except Exception as e:
         st.warning(f"Database connection warning: {e}")
-        def fetch_patient_registry():
+
+def fetch_patient_registry():
     if HAS_SUPABASE:
         try:
             res = supabase.table("patients").select("*").order("created_at", desc=False).execute()
