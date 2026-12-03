@@ -982,7 +982,7 @@ if role == "1. Medical Officer (Exam, POCUS & Direct Upload)":
             patient["pathologist_phone"] = path_ph
             path_alert_url = generate_pathologist_alert_link(path_ph, patient)
             st.link_button("📲 Notify Pathologist via WhatsApp", path_alert_url)
-            # =========================================================================
+# =========================================================================
 # MODULE 3: CYTOLOGY REVIEW & NOTTINGHAM HISTOPATHOLOGY GRADING
 # =========================================================================
 elif role == "3. Cytology Review (AI Assist & Pathologist Sign-Off)":
@@ -1177,7 +1177,7 @@ elif role == "3. Cytology Review (AI Assist & Pathologist Sign-Off)":
                 mo_phone = voice_text_input("MO WhatsApp Number:", patient.get("mo_contact", "9876543210"), "path_mo_phone")
                 patient["mo_contact"] = mo_phone
                 st.link_button("📲 Notify MO via WhatsApp", generate_mo_signoff_alert_link(mo_phone, patient))
-                # =========================================================================
+# =========================================================================
 # MODULE 4: CDSS TRIAGE & FORMAL REPORT
 # =========================================================================
 elif role == "4. CDSS Triage & Advisory Report":
